@@ -86,12 +86,13 @@ const act = {
   test(pid, tid) { const p = byId(pid), t = p.tests.find(t => t.id === tid), n = t.need; if (n === 'ign' && !s.ign) return toast('Потрібне запалювання', 'Цей вимір роблять з увімкненим запалюванням.'); if (n === 'eng' && !s.eng) return toast('Потрібен заведений мотор', 'Заведи й повтори.');
     if (n === 'off' && (s.eng || s.crank)) return toast('Спершу заглуши', 'На заведеному моторі цього не роблять.');
     if (n === 'crank') { if (s.eng) return toast('Спершу заглуши', 'Для прокрутки мотор має стояти.'); guard(); if (!s.ign) S.ign(s, 1); s.chg = 0; s.crank = 2; S.step(s, .5); }
+    if (pid === 'g10' && tid === 'mech') guard();
     const name = typeof t.n === 'function' ? t.n(s) : t.n, r = t.run(s); if (n === 'crank') { S.run(s, 3); if (s.eng) S.ign(s, 0); }
     if (pid === 'bat' && tid === 'rest') did(s.eng ? 'bat.eng' : s.chg || s.ign ? 'bat.x' : 'bat.rest'); else if (pid === 'bat' && tid === 'clamp') { if (s.asleep && !s.chg) { did('sleep.clamp'); if (s.after) s.after.sleep = 1; } } else if (pid === 'sc' && tid === 'mv') { if (s.asleep) did('sleep.mv'); } else did(pid + '.' + tid);
     (s.res = s.res || []).unshift([pid, name, r[0], r[1] || '']); s.res.length = Math.min(s.res.length, 40); log(`${p.code || p.n}: ${name}: ${r[0]}`); draw(); },
   fix(pid, fid) { const p = byId(pid), f = p.fixes.find(f => f.id === fid); if (free) { f.ok(s) ? f.fix(s) : 0; log(f.n); return draw(); } if (fixed) return toast('Причину вже усунено', 'Тепер перевір роботу.'); S.ign(s, 0);
     if (!s.done.scan) miss('noscan', 'Почав ремонт без повного автоскану'); if (fid === 'big') { miss('fusebig', 'Поставив завеликий запобіжник: тепер горітиме дріт, а не він', false); return draw(); }
-    if (!f.ok(s)) { miss('good', `${f.n}: деталь була справна, скарга лишилась`, false); return draw(); }
+    if (!f.ok(s)) { miss('good', `Зайвий ремонт «${f.n}»: там усе було справне, скарга лишилась`, false); return draw(); }
     if (!c.proof.every(groupDone)) miss('guess', 'Ремонт правильний, але без доказу: ти вгадав'); f.fix(s); done(f.n); },
   none() { if (fixed) return; if (c.fix[0] !== 'none') return miss('good', 'Вирішив, що ремонт не потрібен, а причина ще в машині', false), draw(); if (!s.done.scan) miss('noscan', 'Прийняв рішення без повного автоскану'); if (!c.proof.every(groupDone)) miss('guess', 'Рішення правильне, але без доказу: живлення ти не перевірив'); done('Рішення: міняти нічого не треба'); },
   unplug(u) { s.unplug[u] = s.unplug[u] ? 0 : 1; if (s.f.short && s.unplug[s.f.short.u]) did('bus.unplug.' + u); log((s.unplug[u] ? 'Від’єднав блок ' : 'Під’єднав назад блок ') + u); draw(); },
